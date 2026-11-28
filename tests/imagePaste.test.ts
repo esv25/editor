@@ -38,6 +38,25 @@ describe('isOnlyImageHtml', () => {
     expect(isOnlyImageHtml('<p>bare tekst</p>')).toBe(false);
     expect(isOnlyImageHtml('')).toBe(false);
   });
+
+  it('skips comments, <style> blocks and &nbsp;', () => {
+    expect(isOnlyImageHtml('<!--StartFragment--><img src="a.png"><!--EndFragment-->')).toBe(true);
+    expect(isOnlyImageHtml('<style>p { color: red }</style>&nbsp;<IMG SRC="a.png">')).toBe(true);
+    expect(isOnlyImageHtml('<!-- <img src="b.png"> --><img src="a.png">')).toBe(true);
+  });
+
+  it('rejects markup that stripping tags would splice together', () => {
+    expect(isOnlyImageHtml('<sty<style></style>le><img src="a.png">')).toBe(false);
+    expect(isOnlyImageHtml('<!<!---->--<img src="a.png">')).toBe(false);
+    expect(isOnlyImageHtml('<!-- unclosed <img src="a.png">')).toBe(false);
+    expect(isOnlyImageHtml('<style>unclosed <img src="a.png">')).toBe(false);
+  });
+
+  it('rejects tags that are not wrapping', () => {
+    expect(isOnlyImageHtml('<table><tr><td><img src="a.png"></td></tr></table>')).toBe(false);
+    expect(isOnlyImageHtml('<script>x</script><img src="a.png">')).toBe(false);
+    expect(isOnlyImageHtml('<img src="a.png"></img>')).toBe(false);
+  });
 });
 
 describe('pastedImageExtension', () => {

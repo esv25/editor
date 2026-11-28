@@ -16,14 +16,33 @@ export interface ClipboardContent {
  * browser): one <img>, plus the wrapping Windows and browsers put around it.
  */
 export function isOnlyImageHtml(html: string): boolean {
-  const rest = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<\/?(html|head|body|meta|span|div|p|picture|source|a|figure|br)\b[^>]*>/gi, '')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, '')
-    .replace(/&nbsp;/g, ' ');
-  const images = rest.match(/<img\b[^>]*>/gi) ?? [];
-  return images.length === 1 && rest.replace(/<img\b[^>]*>/gi, '').trim() === '';
+  // One pass over the HTML, piece by piece, rather than stripping the wrapping
+  // away with replace(): stripping can splice the leftovers into new markup
+  // (`<sty<style></style>le>`), while here every piece has to be recognised.
+  // Anything else — text, another tag, a stray `<` — means it isn't just a picture.
+  let images = 0;
+  for (const [piece, tag] of html.matchAll(htmlPieces)) {
+    if (tag === undefined) {
+      if (piece.startsWith('<!--') || /^<style\b/i.test(piece)) continue;
+      if (piece.replace(/&nbsp;/g, ' ').trim() !== '') return false;
+    } else if (tag.toLowerCase() === 'img') {
+      if (piece.startsWith('</')) return false;
+      images++;
+    } else if (!wrappingTags.has(tag.toLowerCase())) {
+      return false;
+    }
+  }
+  return images === 1;
 }
+
+/**
+ * The pieces of an HTML fragment, in order: a comment, a <style> block, a tag
+ * (group 1 is its name), a run of text, or a `<` that starts none of these.
+ */
+const htmlPieces = /<!--[\s\S]*?-->|<style\b[\s\S]*?<\/style\s*>|<\/?([a-z][a-z0-9-]*)\b[^>]*>|[^<]+|</gi;
+
+/** Markup Windows and browsers wrap a copied picture in. */
+const wrappingTags = new Set(['html', 'head', 'body', 'meta', 'span', 'div', 'p', 'picture', 'source', 'a', 'figure', 'br']);
 
 /**
  * Paste the picture rather than the text? Office programs put a picture of the
