@@ -53,6 +53,14 @@ async function backupBeforeOverwrite(path: string): Promise<void> {
   }
 }
 
+/** `dir\baseName.extension`, or "baseName (2).extension" … if that's taken. Creates `dir`. */
+async function freePath(dir: string, baseName: string, extension: string): Promise<string> {
+  await mkdir(dir, { recursive: true });
+  let path = await join(dir, `${baseName}.${extension}`);
+  for (let i = 2; await exists(path); i++) path = await join(dir, `${baseName} (${i}).${extension}`);
+  return path;
+}
+
 export const tauriStorage: StorageBackend = {
   canSaveInPlace: true,
 
@@ -70,11 +78,14 @@ export const tauriStorage: StorageBackend = {
   },
 
   async createNew(content: string, baseName: string, extension: string, folder?: string): Promise<FileRef> {
-    const dir = folder || (await this.defaultFolder!());
-    await mkdir(dir, { recursive: true });
-    let path = await join(dir, `${baseName}.${extension}`);
-    for (let i = 2; await exists(path); i++) path = await join(dir, `${baseName} (${i}).${extension}`);
+    const path = await freePath(folder || (await this.defaultFolder!()), baseName, extension);
     await writeTextFile(path, content);
+    return refFor(path);
+  },
+
+  async createBinary(data: Uint8Array, baseName: string, extension: string, folder?: string): Promise<FileRef> {
+    const path = await freePath(folder || (await this.defaultFolder!()), baseName, extension);
+    await writeFile(path, data);
     return refFor(path);
   },
 

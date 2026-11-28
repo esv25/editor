@@ -110,3 +110,31 @@ export function insertOnOwnLine(markdown: string, cursorOffset = markdown.length
     return true;
   };
 }
+
+/**
+ * A pasted picture: on its own line like `insertOnOwnLine`, and the cursor on
+ * the line below (a new empty one unless that is empty already), so writing
+ * goes on under the picture and the next picture lands below it.
+ */
+export function insertBlockBelow(markdown: string): StateCommand {
+  return ({ state, dispatch }) => {
+    const line = state.doc.lineAt(state.selection.main.head);
+    const empty = line.text.trim() === '';
+    const from = empty ? line.from : line.to;
+    const before = empty ? '' : '\n';
+    const end = from + before.length + markdown.length;
+    const next = line.number < state.doc.lines ? state.doc.line(line.number + 1) : null;
+    const nextEmpty = next !== null && next.text.trim() === '';
+    const insert = before + markdown + (nextEmpty ? '' : '\n');
+    dispatch(
+      state.update({
+        changes: { from, to: line.to, insert },
+        // Just past the line break after the picture: the empty line below it.
+        selection: { anchor: end + 1 },
+        scrollIntoView: true,
+        userEvent: 'input.paste',
+      }),
+    );
+    return true;
+  };
+}
