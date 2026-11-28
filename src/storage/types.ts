@@ -41,6 +41,8 @@ export interface StorageBackend {
    * Only backends that can do this silently implement it (desktop).
    */
   createNew?(content: string, baseName: string, extension: string, folder?: string): Promise<FileRef>;
+  /** Like `createNew`, but raw bytes (a pasted picture). Desktop only. */
+  createBinary?(data: Uint8Array, baseName: string, extension: string, folder?: string): Promise<FileRef>;
   /** Where `createNew` puts files when no folder is given (desktop: Documents\Editor). */
   defaultFolder?(): Promise<string>;
   /** Where copies of files are kept before they're overwritten (desktop; see backupRules.ts). */

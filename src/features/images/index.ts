@@ -24,6 +24,7 @@ import {
 import { DIAGRAM_EXTENSION, isDiagramPath, newDiagramSvg } from '../../diagram/fileFormat';
 import { insertOnOwnLine, readImage, removeImage, setImageAlt, setImageDest, type ImageRef } from './commands';
 import { forgetImages, imageUrl, keyOf, knownSize, rememberSize } from './loader';
+import { pasteAsImage, pasteHandler } from './clipboard';
 
 /** Set by the app. */
 export const imageContext = {
@@ -93,7 +94,7 @@ class ImageHeaderWidget extends WidgetType {
     // Caption: the alt text, or the file name as a placeholder. Edited in place.
     const caption = document.createElement('span');
     caption.className = `cm-image-caption${this.alt ? '' : ' placeholder'}`;
-    caption.textContent = this.alt || baseNameOf(this.dest.replace(/^<|>$/g, ''));
+    caption.textContent = this.alt || (/^<?data:/i.test(this.dest) ? 'Bilde' : baseNameOf(this.dest.replace(/^<|>$/g, '')));
     caption.title = 'Klikk for å skrive bildetekst';
     caption.addEventListener('mousedown', (e) => {
       e.preventDefault();
@@ -344,6 +345,7 @@ const drawingRoom = ViewPlugin.fromClass(
 // One instance each, so reconfiguring (settings changes) keeps the drawn pictures.
 const withHeaders = imageField(true);
 const withMarkup = imageField(false);
+const pasting = pasteHandler(() => imageContext.baseDir());
 
 // --- Inserting -------------------------------------------------------------
 
@@ -388,13 +390,19 @@ const imageIcon =
 
 export const images: Feature = {
   id: 'images',
-  extension: (settings) => [settings.hideMarkup ? withHeaders : withMarkup, drawingRoom],
+  extension: (settings) => [settings.hideMarkup ? withHeaders : withMarkup, drawingRoom, pasting],
   commands: [
     {
       id: 'image.insert',
       name: 'Sett inn bilde',
       icon: imageIcon,
       run: (view) => (void pickAndInsert(view), true),
+    },
+    {
+      id: 'image.paste',
+      name: 'Lim inn som bilde',
+      key: 'Mod-Shift-v',
+      run: (view) => (void pasteAsImage(view, () => imageContext.baseDir()), true),
     },
     {
       id: 'diagram.new',

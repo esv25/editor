@@ -215,6 +215,13 @@ Markdown (`$…$`, `$$` på egne linjer), så filene virker i Obsidian/Typora/Gi
   når en tegning er lagret); `redrawImages(view)` når dokumentet har flyttet mappe.
 - `image.insert` («Sett inn bilde», i verktøylinja) velger fil med `storage.pickFile`; i
   nettleseren settes `![]()` inn i stedet.
+- Innliming (`clipboard.ts`; valgene i `paste.ts`, testet i `tests/imagePaste.test.ts`): `paste`-hendelsen
+  (Ctrl+V og høyreklikk → Lim inn i webvisningens egen meny) med bilde på utklippstavlen lagrer det med
+  `storage.createBinary` i `figurer/` ved notatet (uten mappe: `defaultFolder()/figurer`, full sti) og
+  setter inn lenken på egen linje med markøren under (`insertBlockBelow`). Nettleseren: `data:`-URL (høyst
+  `MAX_INLINE_IMAGE_BYTES`). Har utklippstavlen tekst også, vinner teksten (`prefersImage`: Excel legger ved
+  et bilde av cellene) – unntatt når HTML-en bare er bildet. `image.paste` (Ctrl+Shift+V) leser
+  utklippstavlen med `navigator.clipboard.read()` og tar bildet uansett. Ikke i kode.
 
 ### Tabeller (`features/tables/`)
 
@@ -526,7 +533,7 @@ overskrift, Ctrl+N nytt dokument, Ctrl+O/S/Shift+S fil, Ctrl+P skriv ut, Ctrl+W 
 Ctrl+PageDown neste fane, Ctrl+Shift+N ny gruppe, Ctrl+Shift+O disposisjon, Ctrl+J
 terminal, Ctrl+F5 kjør i terminal, F5 feilsøk/fortsett, F9 stoppunkt, F10/F11/Shift+F11
 steg, Shift+F10 steg tilbake, Shift+F9 fremhev variabel, F7 datastrukturer, F6 pause, Shift+F5 stopp, Ctrl+Shift+F5
-start på nytt, Ctrl+M formel, Ctrl+Shift+M formelblokk (inne i formler: Ctrl+↑/↓ potens/indeks).
+start på nytt, Ctrl+Shift+V lim inn som bilde, Ctrl+M formel, Ctrl+Shift+M formelblokk (inne i formler: Ctrl+↑/↓ potens/indeks).
 I kodefiler: F8/Shift+F8 neste/forrige problem, Ctrl+Shift+M problemlisten, F2 nytt navn overalt,
 F12 gå til definisjon, Ctrl+Mellomrom forslag.
 **Unngå Ctrl+Alt-kombinasjoner**: på norsk tastatur er Ctrl+Alt = AltGr (@, {, [ osv.).

@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+- **Lim inn bilder**: Ctrl+V (eller høyreklikk → Lim inn) med et bilde på utklippstavlen – en skjermklipp, en figur fra PowerPoint eller GeoGebra, et bilde kopiert fra nettet – setter det inn i notatet. Bildet lagres i mappa «figurer» ved siden av notatet. Når utklippstavlen har både tekst og bilde (f.eks. celler fra Excel), limes teksten inn; Ctrl+Shift+V limer da inn bildet i stedet.
+
 ## 0.9.8 – 2026-11-12
 
 - Større og mindre tekst: Ctrl++ og Ctrl+- (Ctrl+0 tilbake til vanlig), også i tannhjulmenyen.
