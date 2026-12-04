@@ -75,4 +75,21 @@ describe('math catalog', () => {
     expect(lookupCommand('alpha')).toBe('\\alpha');
     expect(itemsById.get('frac')?.latex).toBe('\\frac{#@}{#?}');
   });
+
+  it('relational algebra: selection with a condition, outer join kept whole', () => {
+    const ed = new MathEditor('', { display: false });
+    ed.insert(itemsById.get('ra.select')!.latex);
+    ed.type('a');
+    ed.insert('\\ne');
+    ed.type('1');
+    ed.tab();
+    ed.type('R');
+    expect(ed.latex).toBe('\\sigma_{a \\ne 1}(R)');
+    const join = new MathEditor('R', { display: false });
+    join.insert(itemsById.get('ra.leftjoin')!.latex);
+    join.type('S');
+    expect(join.latex).toBe('R\\mathbin{⟕}S');
+    expect(searchItems('left outer join')[0].id).toBe('ra.leftjoin');
+    expect(searchItems('seleksjon')[0].id).toBe('ra.select');
+  });
 });

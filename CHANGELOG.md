@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+- **Relasjonsalgebra** i mattepanelet (fanen «Databaser»): seleksjon σ, projeksjon π, omdøping ρ, gruppering γ, join ⋈ (også med betingelse), ytre join ⟕ ⟖ ⟗, semijoin ⋉ ⋊, antijoin ▷, divisjon og de vanlige mengdeoperasjonene. Søk også på SQL-ord som «left outer join» eller «where».
+
 ## 0.9.9 – 2026-11-28
 
 - **Lim inn bilder**: Ctrl+V (eller høyreklikk → Lim inn) med et bilde på utklippstavlen – en skjermklipp, en figur fra PowerPoint eller GeoGebra, et bilde kopiert fra nettet – setter det inn i notatet. Bildet lagres i mappa «figurer» ved siden av notatet. Når utklippstavlen har både tekst og bilde (f.eks. celler fra Excel), limes teksten inn; Ctrl+Shift+V limer da inn bildet i stedet.
