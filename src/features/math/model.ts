@@ -245,7 +245,7 @@ export function isEmptyRow(r: Row): boolean {
 const BIN = new Set([
   '+', '-', '*', ':', '\\pm', '\\mp', '\\cdot', '\\times', '\\div', '\\ast', '\\star', '\\circ', '\\bullet',
   '\\cup', '\\cap', '\\setminus', '\\land', '\\lor', '\\wedge', '\\vee', '\\oplus', '\\otimes', '\\uplus',
-  '\\sqcup', '\\sqcap',
+  '\\sqcup', '\\sqcap', '\\bowtie', '\\Join', '\\ltimes', '\\rtimes', '\\triangleright', '\\triangleleft', '\\rhd', '\\lhd',
 ]);
 
 const REL = new Set([
