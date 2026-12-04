@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+## 0.9.10 – 2026-12-04
+
 - **Relasjonsalgebra** i mattepanelet (fanen «Databaser»): seleksjon σ, projeksjon π, omdøping ρ, gruppering γ, join ⋈ (også med betingelse), ytre join ⟕ ⟖ ⟗, semijoin ⋉ ⋊, antijoin ▷, divisjon og de vanlige mengdeoperasjonene. Søk også på SQL-ord som «left outer join» eller «where».
 
 ## 0.9.9 – 2026-11-28
