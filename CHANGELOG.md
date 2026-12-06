@@ -6,6 +6,10 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+- **Pseudokode og innrykket tekst** (uten kodefelt): innrykk vises tydelig, og lange linjer brytes med innrykket. Enter beholder innrykket og rykker inn ett nivå etter linjer som `hvis x > maks:`, `for hvert x i liste:` eller `finnMaks(liste):`. Backspace rett etter innrykket (og Shift+Tab) går ett nivå tilbake. Det virker også under et listepunkt.
+- En tom linje midt i innrykket tekst gjør ikke lenger resten om til kode med annen skrift.
+- PDF og Word beholder innrykket i slik tekst.
+
 ## 0.9.11 – 2026-12-06
 
 - **Lister ser ryddigere ut**: lange punkter brytes med teksten på linje under seg (ikke helt ut til kanten), underpunkter står tydelig inn under teksten til punktet over, og tallene i nummererte lister står rett under hverandre.

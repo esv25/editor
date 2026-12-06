@@ -1,17 +1,21 @@
 /**
- * List layout in live preview (as in Word): each item's text starts at a fixed distance
- * after its marker, wrapped lines and continuation lines line up under the text (hanging
- * indent), and a sub-list starts under its parent's text. The spaces that nest items in
- * the Markdown are hidden; the layout comes from the list structure instead, so nesting is
- * clearly visible in a proportional font.
+ * Indentation in live preview, laid out from the structure instead of from space
+ * characters (which are narrow and uneven in a proportional font):
  *
- * Only display: the text is untouched. Without `hideMarkup` the raw Markdown is shown.
+ * - Lists (as in Word): each item's text starts at a fixed distance after its marker,
+ *   wrapped lines and continuation lines line up under the text (hanging indent), and a
+ *   sub-list starts under its parent's text.
+ * - Indented text (pseudocode, structured notes), also under a list item: each column of
+ *   indentation is `INDENT_STEP` wide, and wrapped lines keep the indentation.
+ *
+ * The leading spaces are hidden and the line gets padding instead. Only display: the text
+ * is untouched. Without `hideMarkup` the raw Markdown is shown.
  */
 import { RangeSet, type EditorState, type Range } from '@codemirror/state';
 import { Decoration, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
-import { leadingWhitespace, parseListLine } from './util/markdown';
+import { columnOf, leadingWhitespace, parseListLine } from './util/markdown';
 import type { Feature } from './types';
 
 /** Room for the marker in em: the text starts this far after where the marker starts. */
@@ -23,6 +27,9 @@ export function markerWidth(marker: string, task: boolean): number {
 /** The checkbox's width with its margin (`.cm-task-checkbox` in styles.css), and the gap after it. */
 const CHECKBOX = 1.35;
 const TASK_GAP = 0.45;
+
+/** Width of one column of indentation in text (em); a Tab (two columns) is twice this. */
+export const INDENT_STEP = 0.75;
 
 const hidden = Decoration.replace({});
 const lineDecos = new Map<string, Decoration>();
@@ -58,6 +65,14 @@ function itemWidth(state: EditorState, item: SyntaxNode): number {
   return list ? markerWidth(list.marker, list.kind === 'task') : 0;
 }
 
+/** Column where the text of the item starting at `item` begins. */
+function contentColumn(state: EditorState, item: SyntaxNode): number {
+  const text = state.doc.lineAt(item.from).text;
+  const list = parseListLine(text);
+  if (!list) return 0;
+  return columnOf(list.indent) + (list.contentOffset - list.indent.length);
+}
+
 function build(view: EditorView): DecorationSet {
   const { state } = view;
   const tree = syntaxTree(state);
@@ -69,17 +84,30 @@ function build(view: EditorView): DecorationSet {
       const line = state.doc.lineAt(pos);
       pos = line.to + 1;
       const ws = leadingWhitespace(line.text);
-      if (ws.length === line.text.length) continue; // blank
+      if (line.length === 0) continue;
+
+      const blank = ws.length === line.text.length; // e.g. the indentation Enter just carried over
 
       // The list items this line is inside, innermost first.
       const items: SyntaxNode[] = [];
       let skip = false;
+      let paragraph = false;
       for (let node: SyntaxNode | null = tree.resolveInner(line.from + ws.length, 1); node; node = node.parent) {
         if (node.name === 'ListItem') items.push(node);
-        // Code blocks and quotes lay themselves out; tables are widgets.
-        else if (/^(FencedCode|CodeBlock|Blockquote|Table|HTMLBlock)$/.test(node.name)) skip = true;
+        else if (node.name === 'Paragraph') paragraph = true;
+        // Code blocks, quotes and formulas lay themselves out; tables are widgets.
+        else if (/^(FencedCode|CodeBlock|Blockquote|Table|HTMLBlock|BlockMath)$/.test(node.name)) skip = true;
       }
-      if (skip || items.length === 0) continue;
+      if (skip) continue;
+
+      if (items.length === 0) {
+        // Indented text outside lists.
+        if (ws.length && (paragraph || blank)) {
+          decos.push(lineDeco(columnOf(ws) * INDENT_STEP, 0).range(line.from));
+          decos.push(hidden.range(line.from, line.from + ws.length));
+        }
+        continue;
+      }
 
       const width = (item: SyntaxNode) => {
         let w = widths.get(item.from);
@@ -105,7 +133,9 @@ function build(view: EditorView): DecorationSet {
           decos.push(markDeco(own, list.kind === 'ordered').range(markerFrom, contentFrom));
         }
       } else {
-        decos.push(lineDeco(outer + own, 0).range(line.from));
+        // Continuation text: under the item's text, plus any indentation beyond it (pseudocode).
+        const extra = Math.max(0, columnOf(ws) - contentColumn(state, items[0])) * INDENT_STEP;
+        decos.push(lineDeco(outer + own + extra, 0).range(line.from));
         if (ws.length) decos.push(hidden.range(line.from, line.from + ws.length));
       }
     }
@@ -113,7 +143,7 @@ function build(view: EditorView): DecorationSet {
   return RangeSet.of(decos, true);
 }
 
-const listIndentPlugin = ViewPlugin.fromClass(
+const indentLayoutPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet;
     constructor(view: EditorView) {
@@ -128,7 +158,7 @@ const listIndentPlugin = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
-export const listIndent: Feature = {
-  id: 'listIndent',
-  extension: (settings) => (settings.hideMarkup ? listIndentPlugin : []),
+export const indentLayout: Feature = {
+  id: 'indentLayout',
+  extension: (settings) => (settings.hideMarkup ? indentLayoutPlugin : []),
 };

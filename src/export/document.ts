@@ -8,7 +8,7 @@
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import type { SyntaxNode } from '@lezer/common';
 import type { MarkdownParser } from '@lezer/markdown';
-import { mathSyntax } from '../features/math/syntax';
+import { markdownExtensions } from '../features/util/markdownSyntax';
 import { parseFence } from '../features/util/fence';
 
 export type Inline =
@@ -38,7 +38,7 @@ export type Block =
   | { t: 'hr' }
   | { t: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] };
 
-const parser = (markdownLanguage.parser as MarkdownParser).configure([mathSyntax]);
+const parser = (markdownLanguage.parser as MarkdownParser).configure(markdownExtensions);
 
 /** Marks that are syntax, not content. */
 const MARKS = new Set([
@@ -99,7 +99,7 @@ function blockOf(node: SyntaxNode, text: string): Block | null {
   }
   switch (name) {
     case 'Paragraph':
-      return { t: 'para', children: trimInlines(inlinesOf(node, text)) };
+      return { t: 'para', children: indentedInlines(node, text) };
     case 'FencedCode': {
       const firstLine = text.slice(node.from, text.indexOf('\n', node.from) < 0 ? node.to : text.indexOf('\n', node.from));
       const info = parseFence(firstLine.trimStart());
@@ -142,6 +142,48 @@ function blockOf(node: SyntaxNode, text: string): Block | null {
   }
 }
 
+/**
+ * Indentation kept from the text (pseudocode, structured notes): columns beyond the
+ * container's own indent become fixed-width spaces, as the editor shows them. Set while a
+ * paragraph's inline content is converted; null = drop leading space (quotes, headings …).
+ */
+let indentBase: number | null = null;
+
+/** One column of indentation: an en space and a thin space (≈ 0.7 em, like the editor's 0.75). */
+const INDENT_COLUMN = '  ';
+
+function indentText(columns: number): Inline[] {
+  return columns > 0 ? [{ t: 'text', text: INDENT_COLUMN.repeat(columns) }] : [];
+}
+
+/** Column where the content of the container a paragraph is in starts, or null inside quotes. */
+function containerColumn(node: SyntaxNode, text: string): number | null {
+  for (let p = node.parent; p; p = p.parent) if (p.name === 'Blockquote') return null;
+  const parent = node.parent;
+  if (!parent || parent.name === 'Document') return 0;
+  if (parent.name === 'ListItem' || parent.name === 'Task') {
+    const item = parent.name === 'Task' ? parent.parent! : parent;
+    const lineStart = text.lastIndexOf('\n', item.from - 1) + 1;
+    const m = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/.exec(text.slice(lineStart));
+    return m ? m[0].length : null;
+  }
+  return null;
+}
+
+/** A paragraph's inline content with its indentation (first line and continuation lines) kept. */
+function indentedInlines(node: SyntaxNode, text: string): Inline[] {
+  const base = containerColumn(node, text);
+  const outer = indentBase;
+  indentBase = base;
+  try {
+    const inlines = trimInlines(inlinesOf(node, text));
+    if (base === null || node.parent?.name === 'Task') return inlines;
+    return merge([...indentText(columnOf(text, node.from) - base), ...inlines]);
+  } finally {
+    indentBase = outer;
+  }
+}
+
 function listItem(item: SyntaxNode, text: string): ListItem {
   let checked: boolean | null = null;
   const blocks: Block[] = [];
@@ -149,7 +191,7 @@ function listItem(item: SyntaxNode, text: string): ListItem {
     if (child.name === 'Task') {
       const marker = child.getChild('TaskMarker');
       checked = marker ? /x/i.test(text.slice(marker.from, marker.to)) : false;
-      blocks.push({ t: 'para', children: trimInlines(inlinesOf(child, text)) });
+      blocks.push({ t: 'para', children: indentedInlines(child, text) });
     } else {
       const block = blockOf(child, text);
       if (block) blocks.push(block);
@@ -215,8 +257,13 @@ function pipesInCell(item: Inline): Inline {
  */
 function plain(raw: string): Inline[] {
   const out: Inline[] = [];
-  raw.split(/[ \t]*\n[ \t>]*/).forEach((line, i) => {
-    if (i > 0) out.push({ t: 'break' });
+  raw.split(/[ \t]*\n/).forEach((line, i) => {
+    if (i > 0) {
+      out.push({ t: 'break' });
+      const ws = /^[ \t>]*/.exec(line)![0];
+      if (indentBase !== null && !ws.includes('>')) out.push(...indentText(ws.replace(/\t/g, '    ').length - indentBase));
+      line = line.slice(ws.length);
+    }
     if (line) out.push({ t: 'text', text: line });
   });
   return out;

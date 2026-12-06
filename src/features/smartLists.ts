@@ -104,18 +104,97 @@ export const continueList = insertNewlineContinueMarkupCommand({ nonTightLists: 
 export const indentListItem = shiftListItems('in');
 export const outdentListItem = shiftListItems('out');
 
-/** Prose outside lists: Tab/Shift+Tab move the selected lines by two spaces. */
+/** One indent level in prose (pseudocode, structured notes): what Tab inserts. */
+export const PROSE_INDENT = 2;
+
+/** Prose outside lists: Tab/Shift+Tab move the selected lines one level (two spaces). */
 function shiftProse(dir: Direction): StateCommand {
   return ({ state, dispatch }) => {
     const changes = selectedLines(state).flatMap((line): ChangeSpec[] => {
-      if (dir === 'in') return [{ from: line.from, insert: '  ' }];
-      const remove = Math.min(2, leadingWhitespace(line.text).length);
-      return remove ? [{ from: line.from, to: line.from + remove }] : [];
+      if (dir === 'in') return [{ from: line.from, insert: ' '.repeat(PROSE_INDENT) }];
+      const ws = leadingWhitespace(line.text);
+      const remove = ws.endsWith('\t') ? 1 : Math.min(ws.length, columnOf(ws) % PROSE_INDENT || PROSE_INDENT);
+      return remove ? [{ from: line.from + ws.length - remove, to: line.from + ws.length }] : [];
     });
     applyChanges(state, dispatch, changes, dir === 'in' ? 'input.indent' : 'delete.dedent');
     return true;
   };
 }
+
+/** Words that start a block in pseudocode when the line ends with ":" (Norwegian and English). */
+const BLOCK_WORDS = new Set(
+  (
+    'hvis ellers elif else if for mens while gjenta repeat inntil until def funksjon function prosedyre procedure ' +
+    'algoritme algorithm metode method klasse class prøv try unntatt except catch finally til så then gjør do ' +
+    'switch case tilfelle with når when løkke loop'
+  ).split(' '),
+);
+
+/**
+ * Does `text` (a line up to the cursor) open an indented block, as "hvis x > maks:" or
+ * "finnMaks(liste):" do? Ordinary sentences ending in a colon ("Eksempel:") don't.
+ */
+export function opensBlock(text: string): boolean {
+  const trimmed = text.trim();
+  if (/^#/.test(trimmed)) return false;
+  if (/[{[(]$/.test(trimmed)) return true;
+  if (!trimmed.endsWith(':')) return false;
+  if (leadingWhitespace(text).length > 0) return true; // already inside pseudocode
+  const first = /^[\p{L}_]+/u.exec(trimmed)?.[0].toLowerCase() ?? '';
+  return BLOCK_WORDS.has(first) || /\w\s*\(.*\)\s*:$/.test(trimmed);
+}
+
+/** Lines where Enter/Backspace keep to the indentation: not list items, quotes, code or tables. */
+function proseLine(state: EditorState, lineNo: number): boolean {
+  const line = state.doc.line(lineNo);
+  if (parseListLine(line.text)) return false;
+  const pos = line.from + leadingWhitespace(line.text).length;
+  if (findEnclosing(state, pos, pos, ['Blockquote', 'FencedCode', 'BlockMath', 'Table', 'HTMLBlock'])) return false;
+  // Inside a list item only continuation lines (pseudocode under a bullet) count.
+  const item = findEnclosing(state, pos, pos, 'ListItem');
+  return !item || state.doc.lineAt(item.from).number !== lineNo;
+}
+
+/**
+ * Enter in indented prose (pseudocode): the new line keeps the indentation, one level more
+ * after a line that opens a block ("hvis x > maks:").
+ */
+export const newlineKeepIndent: StateCommand = ({ state, dispatch }) => {
+  if (state.selection.ranges.length !== 1) return false;
+  const { from, to } = state.selection.main;
+  const line = state.doc.lineAt(from);
+  if (state.doc.lineAt(to).number !== line.number || !proseLine(state, line.number)) return false;
+  const ws = leadingWhitespace(line.text);
+  if (from - line.from < ws.length) return false; // cursor inside the indentation
+  const indent = ws + (opensBlock(line.text.slice(0, from - line.from)) ? ' '.repeat(PROSE_INDENT) : '');
+  if (!indent) return false;
+  // Trailing spaces before the cursor would be a hard line break in Markdown, and a line
+  // with only indentation is left empty.
+  const end =
+    line.text.trim() === '' ? line.from : from - /[ \t]*$/.exec(line.text.slice(ws.length, from - line.from))![0].length;
+  dispatch(
+    state.update({
+      changes: { from: end, to, insert: '\n' + indent },
+      selection: { anchor: end + 1 + indent.length },
+      scrollIntoView: true,
+      userEvent: 'input',
+    }),
+  );
+  return true;
+};
+
+/** Backspace right after indentation in prose: back one level, as in a code editor. */
+export const deleteIndentBackward: StateCommand = ({ state, dispatch }) => {
+  const range = state.selection.main;
+  if (state.selection.ranges.length !== 1 || !range.empty) return false;
+  const line = state.doc.lineAt(range.head);
+  const before = line.text.slice(0, range.head - line.from);
+  if (before === '' || before.trim() !== '' || !proseLine(state, line.number)) return false;
+  if (before.endsWith('\t')) return false;
+  const remove = Math.min(before.length, columnOf(before) % PROSE_INDENT || PROSE_INDENT);
+  dispatch(state.update({ changes: { from: range.head - remove, to: range.head }, scrollIntoView: true, userEvent: 'delete.backward' }));
+  return true;
+};
 
 function inCodeBlock(state: EditorState): boolean {
   const { from, to } = state.selection.main;
@@ -133,7 +212,9 @@ export const smartLists: Feature = {
   extension: () => [
     Prec.high(
       keymap.of([
+        { key: 'Enter', run: newlineKeepIndent },
         { key: 'Enter', run: continueList },
+        { key: 'Backspace', run: deleteIndentBackward },
         { key: 'Backspace', run: deleteMarkupBackward },
       ]),
     ),

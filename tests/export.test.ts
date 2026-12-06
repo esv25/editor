@@ -24,6 +24,32 @@ describe('parseDocument', () => {
     ]);
   });
 
+  it('keeps indentation (pseudocode) as fixed-width spaces', () => {
+    const I = '  ';
+    expect(parseDocument('finnMaks(liste):\n  for x i liste:\n    hvis x > maks:')).toEqual([
+      {
+        t: 'para',
+        children: [
+          { t: 'text', text: 'finnMaks(liste):' },
+          { t: 'break' },
+          { t: 'text', text: `${I.repeat(2)}for x i liste:` },
+          { t: 'break' },
+          { t: 'text', text: `${I.repeat(4)}hvis x > maks:` },
+        ],
+      },
+    ]);
+    // After a blank line an indented line is indented text, not a code block.
+    expect(parseDocument('a:\n\n    b')).toEqual([
+      { t: 'para', children: [{ t: 'text', text: 'a:' }] },
+      { t: 'para', children: [{ t: 'text', text: `${I.repeat(4)}b` }] },
+    ]);
+    // In a list item, indentation is counted from the text of the item.
+    const [list] = parseDocument('- algoritme:\n  gjør a\n    gjør b');
+    expect(list).toMatchObject({
+      items: [{ blocks: [{ children: [{ text: 'algoritme:' }, { t: 'break' }, { text: 'gjør a' }, { t: 'break' }, { text: `${I.repeat(2)}gjør b` }] }] }],
+    });
+  });
+
   it('keeps single line breaks inside paragraphs, lists and quotes', () => {
     expect(parseDocument('Menneske(A, B)  \nNøkkel: {A}\nFremmed: (B)')).toEqual([
       {
