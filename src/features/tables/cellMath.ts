@@ -9,12 +9,12 @@
  */
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import type { MarkdownParser } from '@lezer/markdown';
-import { mathSyntax } from '../math/syntax';
+import { markdownExtensions } from '../util/markdownSyntax';
 import { pipesUnescaped } from './model';
 
 export type CellPart = { t: 'text'; text: string } | { t: 'math'; latex: string; dollars: number };
 
-const parser = (markdownLanguage.parser as MarkdownParser).configure([mathSyntax]);
+const parser = (markdownLanguage.parser as MarkdownParser).configure(markdownExtensions);
 
 /** Escaped pipes in a formula in a table are just pipes. */
 export const mathPipesUnescaped = (latex: string) => latex.replace(/\\\|/g, '|');

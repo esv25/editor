@@ -1,7 +1,7 @@
 import { EditorSelection, EditorState, type StateCommand } from '@codemirror/state';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
-import { mathSyntax } from '../src/features/math/syntax';
+import { markdownExtensions } from '../src/features/util/markdownSyntax';
 
 /**
  * Build a state from text where "|" marks the cursor, or "<" and ">" mark a selection.
@@ -20,7 +20,7 @@ export function stateOf(text: string): EditorState {
   const state = EditorState.create({
     doc: text,
     selection: EditorSelection.single(anchor, head),
-    extensions: [markdown({ base: markdownLanguage, extensions: [mathSyntax] })],
+    extensions: [markdown({ base: markdownLanguage, extensions: markdownExtensions })],
   });
   return fullyParsed(state);
 }

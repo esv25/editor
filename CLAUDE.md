@@ -150,7 +150,7 @@ den til i `src/features/index.ts`. Les innstillinger i `extension(settings)`, ik
 modul-lasting, ellers fanges ikke endringer opp.
 
 Dagens features: `livePreview` (overskriftsstørrelser, skjuling av markeringstegn, inline
-kode), `codeBlocks`, `codeBlockTools`, `images`, `headings`, `inlineFormat`, `lists`, `listIndent`,
+kode), `codeBlocks`, `codeBlockTools`, `images`, `headings`, `inlineFormat`, `lists`, `indentLayout`,
 `taskList`, `smartLists`, `headingSuggestion`, `closeBrackets`, `math`, `tables`, `exam`.
 
 ### Eksamensøving (`features/exam/`)
@@ -432,17 +432,25 @@ Alt unntatt `index.ts` er ren logikk uten CodeMirror (testet i `tests/codeAssist
 - Farger: `--diag-*`, `--bracket-1..3`, `--indent-guide`, `--occurrence*` i `theme.css`;
   tooltip/strek-stiler i `editor/theme.ts`.
 
-### Lister (`features/lists.ts`, `smartLists.ts`, `listIndent.ts`, `util/listLayout.ts`)
+### Lister og innrykk (`features/lists.ts`, `smartLists.ts`, `indentLayout.ts`, `util/listLayout.ts`)
 
 - Kommandoene (bytt listetype, Tab/Shift+Tab) går gjennom `relayout` i `util/listLayout.ts`: linjer som
   endres får ny markør/nytt innrykk, og alt under et punkt følger forelderens innholdskolonne (så «- » → «1. »
   tar underpunktene med). Etterpå nummererer `renumberChanges` de nummererte listene som ble berørt
   (nøstede lister fra 1, toppnivå beholder første tall), i samme angresteg. Innrykk måles i kolonner
   (`columnOf`, tab = 4). Et punkt som flyttes inn i en liste av annen type (punkt ↔ nummerert) får den typen.
-- `listIndent.ts` (bare med `hideMarkup`): mellomrommene foran punktet skjules, og linja får `padding-left`/
-  negativ `text-indent` ut fra listestrukturen, så brutte linjer og fortsettelseslinjer står under teksten.
-  Markøren står i en boks med fast bredde (`.cm-list-marker`, tall høyrejustert); i huskelister er
-  avkrysningsboksen en widget, så det er mellomrommet etter den som får fast bredde.
+- `indentLayout.ts` (bare med `hideMarkup`): mellomrommene foran linja skjules, og linja får `padding-left`/
+  negativ `text-indent` ut fra strukturen, så brutte linjer og fortsettelseslinjer står under teksten.
+  Lister: markøren står i en boks med fast bredde (`.cm-list-marker`, tall høyrejustert); i huskelister er
+  avkrysningsboksen en widget, så det er mellomrommet etter den som får fast bredde. Innrykket tekst
+  (pseudokode, også under et listepunkt utover punktets tekst): `INDENT_STEP` em per kolonne.
+- Innrykket tekst (`smartLists.ts`): Tab/Shift+Tab = ett nivå (`PROSE_INDENT`, 2 mellomrom), Enter beholder
+  innrykket (`newlineKeepIndent`) og legger på et nivå etter en linje som åpner en blokk (`opensBlock`:
+  slutter på `:` og er innrykket, starter med et nøkkelord som `hvis`/`for`/`mens`, eller er et kall som
+  `f(x):`; også `{`), Backspace rett etter innrykket går ett nivå tilbake (`deleteIndentBackward`).
+- Dialekten (`util/markdownSyntax.ts`, brukt i editor, eksport og tester): GFM + matte **uten innrykket
+  kode** (4 mellomrom etter en tom linje er innrykk, ikke en kodeblokk; kode skrives i ```-blokker).
+  Eksporten beholder innrykket i avsnitt som faste mellomrom (`indentedInlines` i `export/document.ts`).
 
 ### Kodeblokker: navn, språk og kjøring (`features/codeBlockTools/`)
 

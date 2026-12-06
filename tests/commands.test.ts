@@ -5,7 +5,15 @@ import { toggleBold, toggleItalic, toggleInlineCode } from '../src/features/inli
 import { toggleList } from '../src/features/lists';
 import { toggleCodeBlock } from '../src/features/codeBlocks';
 import { toggleTaskDone } from '../src/features/taskList';
-import { continueList as insertNewlineContinueMarkup, indentListItem, outdentListItem } from '../src/features/smartLists';
+import {
+  continueList as insertNewlineContinueMarkup,
+  deleteIndentBackward,
+  indentListItem,
+  newlineKeepIndent,
+  opensBlock,
+  outdentListItem,
+  shiftTabOutsideList,
+} from '../src/features/smartLists';
 import { deleteMarkupBackward } from '@codemirror/lang-markdown';
 
 describe('headings', () => {
@@ -135,5 +143,40 @@ describe('smart lists', () => {
   });
   it('does nothing outside lists', () => {
     expect(run(indentListItem, 'tekst|')).toBe('tekst|');
+  });
+});
+
+describe('indented prose (pseudocode)', () => {
+  it('Enter keeps the indentation', () => {
+    expect(run(newlineKeepIndent, '  maks = liste[0]|')).toBe('  maks = liste[0]\n  |');
+    expect(run(newlineKeepIndent, 'vanlig tekst|')).toBe('vanlig tekst|'); // left to the default
+  });
+  it('Enter indents one level after a line that opens a block', () => {
+    expect(run(newlineKeepIndent, 'finnMaks(liste):|')).toBe('finnMaks(liste):\n  |');
+    expect(run(newlineKeepIndent, '  for hvert x i liste:|')).toBe('  for hvert x i liste:\n    |');
+    expect(run(newlineKeepIndent, 'Hvis x > maks:|')).toBe('Hvis x > maks:\n  |');
+    expect(run(newlineKeepIndent, 'Eksempel:|')).toBe('Eksempel:|');
+  });
+  it('Enter on a line with only indentation leaves it empty', () => {
+    expect(run(newlineKeepIndent, 'a\n    |')).toBe('a\n\n    |');
+  });
+  it('Enter keeps indentation in continuation lines of a list item, not on the item itself', () => {
+    expect(run(newlineKeepIndent, '- algoritme:\n  gjør a|')).toBe('- algoritme:\n  gjør a\n  |');
+    expect(run(newlineKeepIndent, '- a|')).toBe('- a|');
+  });
+  it('Backspace after indentation goes back one level', () => {
+    expect(run(deleteIndentBackward, 'a\n    |b')).toBe('a\n  |b');
+    expect(run(deleteIndentBackward, 'a\n   |b')).toBe('a\n  |b');
+    expect(run(deleteIndentBackward, 'a\n  x|')).toBe('a\n  x|');
+  });
+  it('Shift+Tab goes back one level', () => {
+    expect(run(shiftTabOutsideList, '   a|')).toBe('  a|');
+    expect(run(shiftTabOutsideList, '    a|')).toBe('  a|');
+  });
+  it('recognises lines that open a block', () => {
+    expect(opensBlock('mens i < n:')).toBe(true);
+    expect(opensBlock('funksjon f(x) {')).toBe(true);
+    expect(opensBlock('Dette er viktig:')).toBe(false);
+    expect(opensBlock('## Algoritme:')).toBe(false);
   });
 });
