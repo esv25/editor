@@ -6,6 +6,11 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+- **Lister ser ryddigere ut**: lange punkter brytes med teksten på linje under seg (ikke helt ut til kanten), underpunkter står tydelig inn under teksten til punktet over, og tallene i nummererte lister står rett under hverandre.
+- Tab og Shift+Tab i nummererte lister nummererer på nytt: et punkt som rykkes inn begynner på 1, og punktene under teller videre riktig. Et punktlistepunkt som rykkes ut i en nummerert liste blir nummerert (og omvendt).
+- Å gjøre en punktliste om til nummerert liste (eller omvendt) beholder underpunktene som underpunkter.
+- Tab virker også når markøren står på en fortsettelseslinje i et listepunkt, og lister rykket inn med tabulatortegn (fra andre programmer) håndteres riktig.
+
 ## 0.9.10 – 2026-12-04
 
 - **Relasjonsalgebra** i mattepanelet (fanen «Databaser»): seleksjon σ, projeksjon π, omdøping ρ, gruppering γ, join ⋈ (også med betingelse), ytre join ⟕ ⟖ ⟗, semijoin ⋉ ⋊, antijoin ▷, divisjon og de vanlige mengdeoperasjonene. Søk også på SQL-ord som «left outer join» eller «where».

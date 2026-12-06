@@ -150,7 +150,7 @@ den til i `src/features/index.ts`. Les innstillinger i `extension(settings)`, ik
 modul-lasting, ellers fanges ikke endringer opp.
 
 Dagens features: `livePreview` (overskriftsstørrelser, skjuling av markeringstegn, inline
-kode), `codeBlocks`, `codeBlockTools`, `images`, `headings`, `inlineFormat`, `lists`,
+kode), `codeBlocks`, `codeBlockTools`, `images`, `headings`, `inlineFormat`, `lists`, `listIndent`,
 `taskList`, `smartLists`, `headingSuggestion`, `closeBrackets`, `math`, `tables`, `exam`.
 
 ### Eksamensøving (`features/exam/`)
@@ -431,6 +431,18 @@ Alt unntatt `index.ts` er ren logikk uten CodeMirror (testet i `tests/codeAssist
   Analysen caches per syntakstre (`analysisOf`).
 - Farger: `--diag-*`, `--bracket-1..3`, `--indent-guide`, `--occurrence*` i `theme.css`;
   tooltip/strek-stiler i `editor/theme.ts`.
+
+### Lister (`features/lists.ts`, `smartLists.ts`, `listIndent.ts`, `util/listLayout.ts`)
+
+- Kommandoene (bytt listetype, Tab/Shift+Tab) går gjennom `relayout` i `util/listLayout.ts`: linjer som
+  endres får ny markør/nytt innrykk, og alt under et punkt følger forelderens innholdskolonne (så «- » → «1. »
+  tar underpunktene med). Etterpå nummererer `renumberChanges` de nummererte listene som ble berørt
+  (nøstede lister fra 1, toppnivå beholder første tall), i samme angresteg. Innrykk måles i kolonner
+  (`columnOf`, tab = 4). Et punkt som flyttes inn i en liste av annen type (punkt ↔ nummerert) får den typen.
+- `listIndent.ts` (bare med `hideMarkup`): mellomrommene foran punktet skjules, og linja får `padding-left`/
+  negativ `text-indent` ut fra listestrukturen, så brutte linjer og fortsettelseslinjer står under teksten.
+  Markøren står i en boks med fast bredde (`.cm-list-marker`, tall høyrejustert); i huskelister er
+  avkrysningsboksen en widget, så det er mellomrommet etter den som får fast bredde.
 
 ### Kodeblokker: navn, språk og kjøring (`features/codeBlockTools/`)
 
