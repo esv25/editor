@@ -7,13 +7,14 @@
  */
 import type { EditorState, StateCommand } from '@codemirror/state';
 import {
-  applyChanges,
+  columnOf,
   headingPrefixLength,
   leadingWhitespace,
   parseListLine,
   selectedLines,
   type ListKind,
 } from './util/markdown';
+import { applyListChanges, itemsEnd, relayout, siblingAbove, type ItemEdit } from './util/listLayout';
 import type { Feature } from './types';
 
 export function toggleList(kind: ListKind): StateCommand {
@@ -22,30 +23,34 @@ export function toggleList(kind: ListKind): StateCommand {
     const parsed = lines.map((line) => parseListLine(line.text));
     const remove = parsed.every((p) => p?.kind === kind);
 
-    // Numbered lists continue from an item directly above the selection.
-    const numbers = new Map<number, number>();
-    const above = lines[0].number > 1 ? parseListLine(state.doc.line(lines[0].number - 1).text) : null;
-    if (above?.kind === 'ordered') numbers.set(above.indent.length, above.number! + 1);
-
-    const changes = lines.map((line, i) => {
+    // Each selected line gets the new marker; sub-items keep following their parent's text
+    // (CommonMark nests at the parent's content column, which is wider after "1. " than "- ").
+    // Numbers are filled in by renumbering, which also continues a numbered list above.
+    const edits = new Map<number, ItemEdit>();
+    lines.forEach((line, i) => {
       const list = parsed[i];
       const indent = list ? list.indent : leadingWhitespace(line.text);
-      const prefixLength = list ? list.contentOffset : indent.length + headingPrefixLength(line.text.slice(indent.length));
-      let insert = indent;
+      const to = list ? list.contentOffset : indent.length + headingPrefixLength(line.text.slice(indent.length));
+      let text = '';
       if (!remove) {
-        if (kind === 'bullet') insert += '- ';
-        else if (kind === 'task') insert += list?.kind === 'task' ? line.text.slice(indent.length, list.contentOffset) : '- [ ] ';
-        else {
-          const n = numbers.get(indent.length) ?? 1;
-          numbers.set(indent.length, n + 1);
-          insert += `${n}. `;
-        }
+        if (kind === 'bullet') text = '- ';
+        else if (kind === 'task') text = list?.kind === 'task' ? line.text.slice(indent.length, list.contentOffset) : '- [ ] ';
+        else text = `${continuedNumber(state, line.number, columnOf(indent))}. `;
       }
-      return { from: line.from, to: line.from + prefixLength, insert };
+      edits.set(line.number, { replace: { to, text } });
     });
-    applyChanges(state, dispatch, changes);
+    const first = lines[0].number;
+    const minIndent = Math.min(...lines.map((l) => columnOf(leadingWhitespace(l.text))));
+    const last = itemsEnd(state, lines[lines.length - 1].number, minIndent);
+    applyListChanges(state, dispatch, relayout(state, first, last, edits), 'input.format', { first, last });
     return true;
   };
+}
+
+/** The number a new ordered item on `lineNo` gets: one more than a numbered sibling above, else 1. */
+function continuedNumber(state: EditorState, lineNo: number, indent: number): number {
+  const above = siblingAbove(state, lineNo, indent);
+  return above?.kind === 'ordered' ? above.number! + 1 : 1;
 }
 
 const isKind = (kind: ListKind) => (state: EditorState) =>

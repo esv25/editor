@@ -10,6 +10,7 @@ import { codeBlockTools } from './codeBlockTools';
 import { headings } from './headings';
 import { inlineFormat } from './inlineFormat';
 import { lists } from './lists';
+import { listIndent } from './listIndent';
 import { taskList } from './taskList';
 import { smartLists } from './smartLists';
 import { headingSuggestion } from './headingSuggestion';
@@ -30,6 +31,7 @@ export const features: Feature[] = [
   headings,
   inlineFormat,
   lists,
+  listIndent,
   taskList,
   smartLists,
   headingSuggestion,

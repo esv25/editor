@@ -297,8 +297,14 @@ html, body {
 .cm-image-remote-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .cm-editor .cm-image-remote-actions button { font-size: 13px; padding: 3px 10px; }
 
+/* Lists in live preview (features/listIndent.ts): the marker gets a fixed-width box so the
+   text and wrapped lines line up; numbers are right-aligned like in Word. */
+.cm-list-marker { display: inline-block; text-indent: 0; white-space: pre; vertical-align: top; }
+.cm-list-number { text-align: right; }
+
 /* Task lists */
 .cm-task-checkbox {
+  font-size: inherit; /* so 1em is the text's size, which listIndent.ts lays out with */
   width: 1em;
   height: 1em;
   margin: 0 0.35em 0 0;

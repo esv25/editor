@@ -14,7 +14,8 @@ import { keymap } from '@codemirror/view';
 import { indentLess } from '@codemirror/commands';
 import { deleteMarkupBackward, insertNewlineContinueMarkupCommand } from '@codemirror/lang-markdown';
 import { insertIndent } from '../code/indentation';
-import { applyChanges, findEnclosing, leadingWhitespace, parseListLine, selectedLines } from './util/markdown';
+import { applyChanges, columnOf, findEnclosing, leadingWhitespace, parseListLine, selectedLines } from './util/markdown';
+import { applyListChanges, itemsEnd, relayout, siblingAbove, type ItemEdit } from './util/listLayout';
 import type { Feature } from './types';
 
 type Direction = 'in' | 'out';
@@ -23,7 +24,7 @@ type Direction = 'in' | 'out';
 export function targetIndent(state: EditorState, lineNo: number, dir: Direction): number | null {
   const item = parseListLine(state.doc.line(lineNo).text);
   if (!item) return null;
-  const current = item.indent.length;
+  const current = columnOf(item.indent);
   for (let n = lineNo - 1; n >= 1; n--) {
     const text = state.doc.line(n).text;
     const other = parseListLine(text);
@@ -32,7 +33,7 @@ export function targetIndent(state: EditorState, lineNo: number, dir: Direction)
       if (text.trim() === '' || leadingWhitespace(text).length > 0) continue;
       break;
     }
-    const indent = other.indent.length;
+    const indent = columnOf(other.indent);
     if (dir === 'in') {
       if (indent < current) return null; // we're the first child – nothing to nest under
       if (indent === current) return other.childIndent;
@@ -43,38 +44,56 @@ export function targetIndent(state: EditorState, lineNo: number, dir: Direction)
   return dir === 'out' && current > 0 ? 0 : null;
 }
 
+/** The list item line a selected line belongs to (itself, or the item above a continuation line). */
+function ownerItem(state: EditorState, lineNo: number): number | null {
+  if (parseListLine(state.doc.line(lineNo).text)) return lineNo;
+  const item = findEnclosing(state, state.doc.line(lineNo).from, state.doc.line(lineNo).from, 'ListItem');
+  return item ? state.doc.lineAt(item.from).number : null;
+}
+
 function shiftListItems(dir: Direction): StateCommand {
   return ({ state, dispatch }) => {
-    const lines = selectedLines(state);
-    const first = lines[0];
-    const item = parseListLine(first.text);
     // Code that merely looks like a list item ("- x" in a code block) isn't one.
-    if (!item || inCodeBlock(state)) return false;
-    const target = targetIndent(state, first.number, dir);
+    if (inCodeBlock(state)) return false;
+    const lines = selectedLines(state);
+    const first = ownerItem(state, lines[0].number);
+    if (first === null) return false;
+    const item = parseListLine(state.doc.line(first).text)!;
+    const target = targetIndent(state, first, dir);
     if (target === null) return true; // in a list, but can't move: swallow Tab so focus stays
-    const delta = target - item.indent.length;
+    const firstIndent = columnOf(item.indent);
+    const delta = target - firstIndent;
 
-    // Bring sub-items (deeper-indented lines right below) along.
-    let last = lines[lines.length - 1].number;
-    if (lines.length === 1) {
-      while (last < state.doc.lines) {
-        const next = state.doc.line(last + 1).text;
-        if (next.trim() === '' || leadingWhitespace(next).length <= item.indent.length) break;
-        last++;
-      }
+    // Selected items at the first item's level (or above) move; everything below them
+    // (sub-items, continuation text) follows its parent.
+    const edits = new Map<number, ItemEdit>([[first, { indent: target }]]);
+    let minIndent = firstIndent;
+    for (const line of lines) {
+      if (line.number < first || !parseListLine(line.text)) continue;
+      const indent = columnOf(leadingWhitespace(line.text));
+      minIndent = Math.min(minIndent, indent);
+      if (indent <= firstIndent) edits.set(line.number, { indent: indent + delta });
     }
 
-    const changes = [];
-    for (let n = first.number; n <= last; n++) {
-      const line = state.doc.line(n);
-      if (line.text.trim() === '') continue;
-      if (delta > 0) changes.push({ from: line.from, insert: ' '.repeat(delta) });
-      else {
-        const remove = Math.min(-delta, leadingWhitespace(line.text).length);
-        if (remove > 0) changes.push({ from: line.from, to: line.from + remove });
-      }
+    // The moved item joins the list at its new level: same kind as the item before it there,
+    // and a new numbered sub-list starts at 1.
+    const sibling = siblingAbove(state, first, target);
+    const markerFrom = item.indent.length;
+    const markerTo = markerFrom + item.marker.length;
+    let marker: string | null = null;
+    if (sibling) {
+      if (sibling.kind === 'ordered' && item.kind === 'bullet') marker = `${sibling.number! + 1}${sibling.marker.slice(-1)}`;
+      else if (sibling.kind !== 'ordered' && item.kind === 'ordered') marker = sibling.marker;
+    } else if (item.kind === 'ordered' && item.number !== 1) {
+      marker = `1${item.marker.slice(-1)}`;
     }
-    applyChanges(state, dispatch, changes, dir === 'in' ? 'input.indent' : 'delete.dedent');
+    if (marker !== null) edits.set(first, { indent: target, replace: { to: markerTo, text: marker } });
+
+    const last = itemsEnd(state, Math.max(first, lines[lines.length - 1].number), minIndent);
+    const userEvent = dir === 'in' ? 'input.indent' : 'delete.dedent';
+    // Renumber what ends up under the item too: after Shift+Tab, its former siblings below become its sub-items.
+    const renumberTo = Math.max(last, itemsEnd(state, first, Math.min(target, minIndent)));
+    applyListChanges(state, dispatch, relayout(state, first, last, edits), userEvent, { first, last: renumberTo });
     return true;
   };
 }

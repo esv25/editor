@@ -60,6 +60,12 @@ describe('lists', () => {
   });
   it('continues numbering from the item above', () => {
     expect(run(toggleList('ordered'), '1. a\n2. b\nc|')).toBe('1. a\n2. b\n3. c|');
+    expect(run(toggleList('ordered'), '1. a\n   1. x\nb|')).toBe('1. a\n   1. x\n2. b|');
+  });
+  it('keeps nesting when the marker width changes', () => {
+    expect(run(toggleList('ordered'), '<- a\n  - b\n- c\n  - d>')).toBe('<1. a\n   1. b\n2. c\n   1. d>');
+    expect(run(toggleList('bullet'), '<1. a\n   1. b\n2. c>')).toBe('<- a\n  - b\n- c>');
+    expect(run(toggleList('ordered'), '- a|\n  - b')).toBe('1. a|\n   - b');
   });
 });
 
@@ -94,7 +100,28 @@ describe('smart lists', () => {
   });
   it('indents under the previous sibling at its content column', () => {
     expect(run(indentListItem, '- a\n- b|')).toBe('- a\n  - b|');
-    expect(run(indentListItem, '1. a\n2. b|')).toBe('1. a\n   2. b|');
+    expect(run(indentListItem, '1. a\n2. b|')).toBe('1. a\n   1. b|');
+  });
+  it('renumbers numbered lists when items move', () => {
+    expect(run(indentListItem, '1. a\n2. b|\n3. c')).toBe('1. a\n   1. b|\n2. c');
+    expect(run(indentListItem, '1. a\n   1. x\n2. b|\n3. c')).toBe('1. a\n   1. x\n   2. b|\n2. c');
+    expect(run(outdentListItem, '1. a\n   1. b|\n   2. c\n2. d')).toBe('1. a\n2. b|\n   1. c\n3. d');
+  });
+  it('takes the kind of the list it moves into', () => {
+    expect(run(outdentListItem, '1. a\n   - b|\n2. c')).toBe('1. a\n2. b|\n3. c');
+    expect(run(outdentListItem, '- a\n   1. b|\n- c')).toBe('- a\n- b|\n- c');
+  });
+  it('keeps sub-items under an item whose marker gets wider', () => {
+    expect(run(outdentListItem, '1. a\n   - b|\n     - c')).toBe('1. a\n2. b|\n   - c');
+    const nine = '1. a\n   1. x\n   2. y\n   3. z\n   4. w\n   5. v\n   6. u\n   7. t\n   8. s\n   9. r\n';
+    expect(run(indentListItem, `${nine}2. b|\n   - c`)).toBe(`${nine}   10. b|\n       - c`);
+  });
+  it('indents the item a continuation line belongs to', () => {
+    expect(run(indentListItem, '- a\n- b\n  more|')).toBe('- a\n  - b\n    more|');
+  });
+  it('measures tab-indented items in columns', () => {
+    expect(run(outdentListItem, '- a\n\t- b|')).toBe('- a\n- b|');
+    expect(run(indentListItem, '- a\n\t- b\n\t- c|')).toBe('- a\n\t- b\n      - c|');
   });
   it('cannot indent the first item', () => {
     expect(run(indentListItem, '- a|')).toBe('- a|');

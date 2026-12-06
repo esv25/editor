@@ -29,7 +29,7 @@ export function parseListLine(text: string): ListLine | null {
   if (!m) return null;
   const [full, indent, bullet, num, delim, space, task, check] = m;
   const marker = bullet ?? num + delim;
-  const childIndent = indent.length + marker.length + Math.max(space.length, 1);
+  const childIndent = columnOf(indent) + marker.length + Math.max(space.length, 1);
   // A bare "- [ ]" only counts as a task when it's a bullet item.
   const isTask = task !== undefined && bullet !== undefined;
   return {
@@ -56,6 +56,13 @@ export function headingPrefixLength(text: string): number {
 
 export function leadingWhitespace(text: string): string {
   return /^[ \t]*/.exec(text)![0];
+}
+
+/** Width of leading whitespace in columns (tabs stop every 4 columns, as in CommonMark). */
+export function columnOf(whitespace: string): number {
+  let col = 0;
+  for (const ch of whitespace) col = ch === '\t' ? col + 4 - (col % 4) : col + 1;
+  return col;
 }
 
 /**
