@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+## 0.9.12 – 2026-12-06
+
 - **Pseudokode og innrykket tekst** (uten kodefelt): innrykk vises tydelig, og lange linjer brytes med innrykket. Enter beholder innrykket og rykker inn ett nivå etter linjer som `hvis x > maks:`, `for hvert x i liste:` eller `finnMaks(liste):`. Backspace rett etter innrykket (og Shift+Tab) går ett nivå tilbake. Det virker også under et listepunkt.
 - En tom linje midt i innrykket tekst gjør ikke lenger resten om til kode med annen skrift.
 - PDF og Word beholder innrykket i slik tekst.
