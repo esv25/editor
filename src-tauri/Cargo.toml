@@ -1,6 +1,6 @@
 [package]
 name = "editor"
-version = "0.9.10"
+version = "0.9.11"
 description = "Markdown-editor"
 edition = "2021"
 

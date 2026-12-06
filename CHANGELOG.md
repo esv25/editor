@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+## 0.9.11 – 2026-12-06
+
 - **Lister ser ryddigere ut**: lange punkter brytes med teksten på linje under seg (ikke helt ut til kanten), underpunkter står tydelig inn under teksten til punktet over, og tallene i nummererte lister står rett under hverandre.
 - Tab og Shift+Tab i nummererte lister nummererer på nytt: et punkt som rykkes inn begynner på 1, og punktene under teller videre riktig. Et punktlistepunkt som rykkes ut i en nummerert liste blir nummerert (og omvendt).
 - Å gjøre en punktliste om til nummerert liste (eller omvendt) beholder underpunktene som underpunkter.
