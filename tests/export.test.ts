@@ -7,6 +7,21 @@ import { parseXml } from '../src/export/xml';
 import { crc32, zip } from '../src/export/zip';
 
 describe('parseDocument', () => {
+  it('reads * between letters or digits as multiplication, not emphasis', () => {
+    expect(parseDocument('areal = b*h*0.5')).toEqual([{ t: 'para', children: [{ t: 'text', text: 'areal = b*h*0.5' }] }]);
+    expect(parseDocument('2*x + 3*y og x**2')).toEqual([{ t: 'para', children: [{ t: 'text', text: '2*x + 3*y og x**2' }] }]);
+    expect(parseDocument('*kursiv* og **fet**')).toEqual([
+      {
+        t: 'para',
+        children: [
+          { t: 'em', children: [{ t: 'text', text: 'kursiv' }] },
+          { t: 'text', text: ' og ' },
+          { t: 'strong', children: [{ t: 'text', text: 'fet' }] },
+        ],
+      },
+    ]);
+  });
+
   it('reads headings, paragraphs and inline formatting', () => {
     expect(parseDocument('# Hei *du*\n\nTekst med **fet** og `kode`\nsom fortsetter.')).toEqual([
       { t: 'heading', level: 1, children: [{ t: 'text', text: 'Hei ' }, { t: 'em', children: [{ t: 'text', text: 'du' }] }] },

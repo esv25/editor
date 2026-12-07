@@ -101,6 +101,28 @@ function shiftListItems(dir: Direction): StateCommand {
 /** Enter: continue the list; on an empty item, end the list (or go up one level). */
 export const continueList = insertNewlineContinueMarkupCommand({ nonTightLists: false });
 
+/**
+ * Enter on an empty top-level item ends the list with a blank line. Without it, text typed
+ * on the next line would be a continuation of the last item (CommonMark's lazy lines).
+ */
+export const endList: StateCommand = ({ state, dispatch }) => {
+  const range = state.selection.main;
+  if (state.selection.ranges.length !== 1 || !range.empty) return false;
+  const line = state.doc.lineAt(range.head);
+  const item = parseListLine(line.text);
+  if (!item || item.indent !== '' || range.head !== line.to || line.text.slice(item.contentOffset).trim() !== '') return false;
+  if (line.number === 1 || state.doc.line(line.number - 1).text.trim() === '' || inCodeBlock(state)) return false;
+  dispatch(
+    state.update({
+      changes: { from: line.from, to: line.to, insert: '\n' },
+      selection: { anchor: line.from + 1 },
+      scrollIntoView: true,
+      userEvent: 'input',
+    }),
+  );
+  return true;
+};
+
 export const indentListItem = shiftListItems('in');
 export const outdentListItem = shiftListItems('out');
 
@@ -213,6 +235,7 @@ export const smartLists: Feature = {
     Prec.high(
       keymap.of([
         { key: 'Enter', run: newlineKeepIndent },
+        { key: 'Enter', run: endList },
         { key: 'Enter', run: continueList },
         { key: 'Backspace', run: deleteIndentBackward },
         { key: 'Backspace', run: deleteMarkupBackward },
