@@ -6,6 +6,8 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+## 0.9.13 – 2026-12-07
+
 - `*` som gangetegn virker: `b*h*0.5`, `2*x + 3*y` og `x**2` vises som skrevet, i stedet for at stjernene forsvant og bokstavene ble kursiv. `*kursiv*` og `**fet**` virker som før.
 - Når du avslutter en liste med Enter på et tomt punkt, kommer det en tom linje etter lista, så teksten du skriver videre ikke havner inne i siste punkt.
 
