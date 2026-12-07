@@ -6,6 +6,9 @@ inn – `npm run release` gjør overskriften om til versjonsnummeret.
 
 ## Neste versjon
 
+- `*` som gangetegn virker: `b*h*0.5`, `2*x + 3*y` og `x**2` vises som skrevet, i stedet for at stjernene forsvant og bokstavene ble kursiv. `*kursiv*` og `**fet**` virker som før.
+- Når du avslutter en liste med Enter på et tomt punkt, kommer det en tom linje etter lista, så teksten du skriver videre ikke havner inne i siste punkt.
+
 ## 0.9.12 – 2026-12-06
 
 - **Pseudokode og innrykket tekst** (uten kodefelt): innrykk vises tydelig, og lange linjer brytes med innrykket. Enter beholder innrykket og rykker inn ett nivå etter linjer som `hvis x > maks:`, `for hvert x i liste:` eller `finnMaks(liste):`. Backspace rett etter innrykket (og Shift+Tab) går ett nivå tilbake. Det virker også under et listepunkt.

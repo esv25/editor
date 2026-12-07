@@ -449,7 +449,10 @@ Alt unntatt `index.ts` er ren logikk uten CodeMirror (testet i `tests/codeAssist
   slutter på `:` og er innrykket, starter med et nøkkelord som `hvis`/`for`/`mens`, eller er et kall som
   `f(x):`; også `{`), Backspace rett etter innrykket går ett nivå tilbake (`deleteIndentBackward`).
 - Dialekten (`util/markdownSyntax.ts`, brukt i editor, eksport og tester): GFM + matte **uten innrykket
-  kode** (4 mellomrom etter en tom linje er innrykk, ikke en kodeblokk; kode skrives i ```-blokker).
+  kode** (4 mellomrom etter en tom linje er innrykk, ikke en kodeblokk; kode skrives i ```-blokker), og
+  `*`/`**` mellom to bokstaver/sifre er gangetegn/potens, ikke kursiv/fet (`intrawordStar`: `b*h*0.5`, `x**2`).
+- Enter på et tomt listepunkt på øverste nivå avslutter lista med en tom linje (`endList`), ellers ville
+  neste tekst blitt en fortsettelse av siste punkt.
   Eksporten beholder innrykket i avsnitt som faste mellomrom (`indentedInlines` i `export/document.ts`).
 
 ### Kodeblokker: navn, språk og kjøring (`features/codeBlockTools/`)

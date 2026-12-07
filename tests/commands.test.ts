@@ -8,6 +8,7 @@ import { toggleTaskDone } from '../src/features/taskList';
 import {
   continueList as insertNewlineContinueMarkup,
   deleteIndentBackward,
+  endList,
   indentListItem,
   newlineKeepIndent,
   opensBlock,
@@ -102,6 +103,11 @@ describe('smart lists', () => {
   });
   it('ends the list on an empty item', () => {
     expect(run(insertNewlineContinueMarkup, '- a\n- |')).toBe('- a\n|');
+  });
+  it('ends a top-level list with a blank line, so the next text is not part of the last item', () => {
+    expect(run(endList, '* a\n* |')).toBe('* a\n\n|');
+    expect(run(endList, '- a\n  - |')).toBe('- a\n  - |'); // nested: left to continueList (goes up a level)
+    expect(run(endList, '- a\n- b|')).toBe('- a\n- b|');
   });
   it('Backspace after a marker removes it', () => {
     expect(run(deleteMarkupBackward, '- a\n- |')).not.toBe('- a\n- |');
